@@ -1,0 +1,27 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+}
+
+a-scene {
+  width: 100vw;
+  height: 100vh;
+}
+
+/* Loading screen */
+.a-loader-title {
+  color: #fff;
+  font-size: 20px;
+}
+
+/* Cursor styling */
+a-cursor {
+  opacity: 0.8;
+}
+
+/* Optional: Hide default A-Frame UI elements */
+.a-enter-vr-button {
+  bottom: 20px;
+  right: 20px;
+}

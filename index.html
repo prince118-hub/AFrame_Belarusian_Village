@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Belarusian Village - A-Frame Scene</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <link rel="stylesheet" href="css/style.css" />
+    <script>
+      // Custom rain component
+      AFRAME.registerComponent("rain", {
+        schema: {
+          count: { default: 100000 },
+          radius: { default: 50 },
+          height: { default: 30 },
+        },
+        init: function () {
+          const data = this.data;
+          const drops = [];
+
+          for (let i = 0; i < data.count; i++) {
+            const drop = document.createElement("a-box");
+            const x = (Math.random() - 0.5) * data.radius;
+            const y = Math.random() * data.height;
+            const z = (Math.random() - 0.5) * data.radius;
+
+            drop.setAttribute("position", `${x} ${y} ${z}`);
+            drop.setAttribute("width", "0.02");
+            drop.setAttribute("height", "0.5");
+            drop.setAttribute("depth", "0.02");
+            drop.setAttribute("color", "#B8E0E8");
+            drop.setAttribute("opacity", "0.5");
+
+            drop.setAttribute("animation", {
+              property: "position",
+              to: `${x} -2 ${z}`,
+              dur: 800 + Math.random() * 800,
+              easing: "linear",
+              loop: true,
+            });
+
+            this.el.appendChild(drop);
+            drops.push(drop);
+          }
+        },
+      });
+
+      // Lightning component for thunderstorm
+      AFRAME.registerComponent("lightning", {
+        init: function () {
+          this.flash = this.flash.bind(this);
+          this.scheduleNextFlash();
+        },
+        flash: function () {
+          const light = this.el;
+          const sky = document.querySelector("a-sky");
+
+          // Flash the lightning
+          light.setAttribute("intensity", 8);
+          if (sky) sky.setAttribute("color", "#FFFFFF");
+
+          setTimeout(() => {
+            light.setAttribute("intensity", 0);
+            if (sky) sky.setAttribute("color", "#4A5568");
+          }, 30);
+
+          // Second quick flash
+          setTimeout(() => {
+            light.setAttribute("intensity", 10);
+            if (sky) sky.setAttribute("color", "#F0F0F0");
+          }, 50);
+
+          setTimeout(() => {
+            light.setAttribute("intensity", 0);
+            if (sky) sky.setAttribute("color", "#4A5568");
+          }, 70);
+
+          this.scheduleNextFlash();
+        },
+        scheduleNextFlash: function () {
+          const delay = 2000 + Math.random() * 4000; // Random 2-6 seconds
+          setTimeout(this.flash, delay);
+        },
+      });
+    </script>
+  </head>
+  <body>
+    <a-scene
+      renderer="colorManagement: true; gammaOutput: true;"
+      fog="type: linear; color: #9BA4B5; near: 10; far: 80"
+      inspector="url: https://cdn.aframe.io/releases/1.4.2/aframe-inspector.min.js"
+    >
+      <!-- Asset Management System -->
+      <a-assets>
+        <!-- Ground Textures -->
+        <img
+          id="groundDiffuse"
+          src="assets/texture/textures/coast_sand_rocks_02_diff_4k.jpg"
+        />
+        <img
+          id="groundNormal"
+          src="assets/texture/textures/coast_sand_rocks_02_nor_gl_4k.exr"
+        />
+        <img
+          id="groundRoughness"
+          src="assets/texture/textures/coast_sand_rocks_02_rough_4k.exr"
+        />
+        <img
+          id="groundDisplacement"
+          src="assets/texture/textures/coast_sand_rocks_02_disp_4k.png"
+        />
+
+        <!-- Sky Texture -->
+        <img id="skyTexture" src="assets/texture/rain.jpg" />
+
+        <!-- Village Model -->
+        <a-asset-item
+          id="villageModel"
+          src="assets/models/belarusian_village.glb"
+        ></a-asset-item>
+
+        <!-- Chicken Model -->
+        <a-asset-item
+          id="chickenModel"
+          src="assets/models/chicken.glb"
+        ></a-asset-item>
+      </a-assets>
+
+      <!-- Camera with Movement Controls -->
+      <a-camera position="0 3 10" look-controls wasd-controls>
+        <a-cursor></a-cursor>
+      </a-camera>
+
+      <!-- Sky -->
+      <a-sky src="#skyTexture" rotation="0 0 0" color="#4A5568"></a-sky>
+
+      <!-- Advanced Lighting Setup -->
+      <!-- Ambient light for base illumination -->
+      <a-light type="ambient" color="#7A8BA3" intensity="0.4"></a-light>
+
+      <!-- Main directional light (simulating overcast daylight) -->
+      <a-light
+        type="directional"
+        position="-10 15 5"
+        intensity="0.6"
+        color="#B8C5D6"
+        castShadow="true"
+        shadow-camera-left="-50"
+        shadow-camera-right="50"
+        shadow-camera-top="50"
+        shadow-camera-bottom="-50"
+        shadow-camera-near="0.1"
+        shadow-camera-far="100"
+        shadow-mapSize="2048 2048"
+      ></a-light>
+
+      <!-- Secondary fill light -->
+      <a-light
+        type="directional"
+        position="8 10 -8"
+        intensity="0.3"
+        color="#9DAFC4"
+        castShadow="false"
+      ></a-light>
+
+      <!-- Point light for village center (subtle) -->
+      <a-light
+        type="point"
+        position="0 5 0"
+        intensity="0.2"
+        color="#C7D5E8"
+        distance="30"
+        decay="2"
+      ></a-light>
+
+      <!-- Lightning lights (initially off) -->
+      <a-light
+        id="lightning"
+        type="point"
+        position="0 40 0"
+        intensity="0"
+        color="#E0F4FF"
+        distance="200"
+        decay="0.5"
+        lightning
+      ></a-light>
+
+      <!-- Ground Plane with Textures -->
+      <a-plane
+        position="0 0 0"
+        rotation="-90 0 0"
+        width="150"
+        height="150"
+        material="src: #groundDiffuse; 
+                      normalMap: #groundNormal; 
+                      roughness: 0.8;
+                      repeat: 25 25;
+                      normalScale: 0.5 0.5"
+        shadow="receive: true"
+      >
+      </a-plane>
+
+      <!-- Belarusian Village Model -->
+      <a-gltf-model
+        src="assets/models/belarusian_village.glb"
+        position="0 0 0"
+        scale="1.5 1.5 1.5"
+        shadow="cast: true; receive: true"
+      >
+      </a-gltf-model>
+
+      <!-- Chickens -->
+      <!-- Chicken 1 -->
+      <a-gltf-model
+        src="#chickenModel"
+        position="-2 0 0"
+        rotation="0 45 0"
+        scale="3 3 3"
+        animation-mixer="loop: repeat"
+        material="color: #8B7355"
+        shadow="cast: true; receive: true"
+      ></a-gltf-model>
+
+      <!-- Chicken 2 -->
+      <a-gltf-model
+        src="#chickenModel"
+        position="2 0 0"
+        rotation="0 315 0"
+        scale="3 3 3"
+        animation-mixer="loop: repeat"
+        material="color: #7A6850"
+        shadow="cast: true; receive: true"
+      ></a-gltf-model>
+
+      <!-- Chicken 3 -->
+      <a-gltf-model
+        src="#chickenModel"
+        position="0 0 2"
+        rotation="0 180 0"
+        scale="3 3 3"
+        animation-mixer="loop: repeat"
+        material="color: #9B8770"
+        shadow="cast: true; receive: true"
+      ></a-gltf-model>
+
+      <!-- Chicken 4 -->
+      <a-gltf-model
+        src="#chickenModel"
+        position="0 0 -2"
+        rotation="0 0 0"
+        scale="3 3 3"
+        animation-mixer="loop: repeat"
+        material="color: #8D7E68"
+        shadow="cast: true; receive: true"
+      ></a-gltf-model>
+
+      <!-- Chicken 5 -->
+      <a-gltf-model
+        src="#chickenModel"
+        position="0 0 0"
+        rotation="0 90 0"
+        scale="3 3 3"
+        animation-mixer="loop: repeat"
+        material="color: #A08060"
+        shadow="cast: true; receive: true"
+      ></a-gltf-model>
+
+      <!-- Boundary Walls -->
+      <!-- North Wall -->
+      <a-plane
+        position="0 15 -75"
+        rotation="0 0 0"
+        width="150"
+        height="30"
+        material="src: #groundDiffuse; 
+                  normalMap: #groundNormal; 
+                  roughness: 0.8;
+                  repeat: 15 3"
+        shadow="receive: true"
+      ></a-plane>
+
+      <!-- South Wall -->
+      <a-plane
+        position="0 15 75"
+        rotation="0 180 0"
+        width="150"
+        height="30"
+        material="src: #groundDiffuse; 
+                  normalMap: #groundNormal; 
+                  roughness: 0.8;
+                  repeat: 15 3"
+        shadow="receive: true"
+      ></a-plane>
+
+      <!-- East Wall -->
+      <a-plane
+        position="75 15 0"
+        rotation="0 -90 0"
+        width="150"
+        height="30"
+        material="src: #groundDiffuse; 
+                  normalMap: #groundNormal; 
+                  roughness: 0.8;
+                  repeat: 15 3"
+        shadow="receive: true"
+      ></a-plane>
+
+      <!-- West Wall -->
+      <a-plane
+        position="-75 15 0"
+        rotation="0 90 0"
+        width="150"
+        height="30"
+        material="src: #groundDiffuse; 
+                  normalMap: #groundNormal; 
+                  roughness: 0.8;
+                  repeat: 15 3"
+        shadow="receive: true"
+      ></a-plane>
+
+      <!-- Rain Effect -->
+      <a-entity rain="count: 8000; radius: 150; height: 35"></a-entity>
+    </a-scene>
+  </body>
+</html>
